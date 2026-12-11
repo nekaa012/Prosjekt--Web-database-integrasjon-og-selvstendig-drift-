@@ -465,7 +465,7 @@ Jeg gjennomførte følgende tester:
 SELECT for å vise data fra tabellene.
 SELECT med WHERE for å filtrere supportsaker.
 INNER JOIN for å koble sammen kunde, ansatt og supportsak.
-UPDATE med WHERE for å endre status på én bestemt supportsak.
+UPDATE med WHERE for å endre status på en bestemt supportsak.
 
 Kontroll og resultat
 
@@ -476,6 +476,131 @@ Databasen ble sammenlignet med ER-diagrammet for å kontrollere at tabellene, pr
 Konklusjon
 
 Databasen FjordTekDB er implementert og testet lokalt i SQL Server. Den grunnleggende funksjonaliteten er kontrollert ved hjelp av SQL-spørringer.
+
+
+1-   Kontroller AD- gruppen :
+
+I server manager lagte en OU gruppene og gi navn GG-FjordTek-Database
+
+<img width="419" height="329" alt="image" src="https://github.com/user-attachments/assets/8429fb17-62d7-4e2f-8908-9e8bab04ce94" />
+
+
+2     -Legg en brukeri gruppen :
+
+Etterpå jeg opprettet en member i GG-FjordTek-Database gi navn Mona Khan
+
+<img width="320" height="283" alt="image" src="https://github.com/user-attachments/assets/8fddcafb-dcb6-458a-85dc-a8bd89eee68d" />
+
+3     -  Åpne SSMS:
+Jeg åpnet SQL server management studio gi 
+
+server navn : \SQLEXPRESS
+Authentication: Windows Authentication
+connect 
+
+4    -    Opprett SQL Server LOGIN 
+
+jeg brukte denne koden  til å oppretter en SQL server login for AD - gruppen .
+
+CREATE LOGIN [KUBENDATA\GG-FjordTek-Database]
+FROM WINDOWS;
+GO 
+
+  Etterpå jeg Opprettet  user i FjordTek .
+
+  GI lese og Skriverettigheter med denne kommanden :
+
+  USE FjordTekDB;
+GO
+ALTER ROLE db_datareader
+ADD MEMBER [KUBENDATA\GG-FjordTek-Database];
+ALTER ROLE db_datawriter
+ADD MEMBER [KUBENDATA\GG-FjordTek-Database];
+GO
+
+<img width="274" height="281" alt="image" src="https://github.com/user-attachments/assets/01a5d18c-9e88-44c9-9b9b-5f113140d6b2" />
+
+
+kontroller at alt fungerer:
+
+USE FjordTekDB;
+GO
+SELECT name
+FROM sys.database_principals
+WHERE name = 'KUBENDATA\GG-FjordTek-Database';
+GO
+SELECT
+   USER_NAME(member_principal_id) AS UserName,
+   USER_NAME(role_principal_id) AS RoleName
+FROM sys.database_role_members
+WHERE member_principal_id = USER_ID('KUBENDATA\GG-FjordTek-Database');
+GO
+
+<img width="430" height="337" alt="image" src="https://github.com/user-attachments/assets/d242c065-249a-4478-b5b0-fa411a1c839f" />
+
+etter execute jeg fikk svar 
+db-datareader- kan lese data
+db-datawriter- kan legge til,endre og slette data
+
+Test bruker i gruppen  - jeg logg av Administrator og logg inn med domenebrukeren Mona Khan .
+
+Etterpå åpnet SSMS og koblet til SQLEXPRESS med windows Authentication
+
+testet brukeren får tilgang til databasen og gjørte samme stegne om CLIENT01 logget inn med domenebrukeren ,SQLEXPRESS koblet og testet tilkoblingen fungerer med denne kommand :
+
+USE FjordTekDB;
+GO
+SELECT USER() AS CurrentDatabaseUser;
+GO 
+
+
+
+sjekkpunkt E :
+
+STEG 1:  Aktiver TCP/IP på serveren :
+I SQL server configuration manager med SQL srever network configuration 
+Protocol for SQLSERVER - velgte TCP/IP Enable.
+velget Properties jeg kan se nå IP addresses 
+i seksjonen IPAII Skrivet TCP Port 1433 
+og i TCP Dynamic Ports er tømt 
+
+<img width="953" height="605" alt="image" src="https://github.com/user-attachments/assets/0c1d4633-4b9a-4c04-b115-3dd8f306a421" />
+
+steg 2 : Restart SQL Server 
+
+I SQL server configuration Manager - Server services,  restartet SQL Server (SQLEXPRESS) og det ser Running .
+
+<img width="772" height="190" alt="image" src="https://github.com/user-attachments/assets/3b0cc5f3-6a60-4558-af6f-a8bcb2af0e83" />
+
+STEG 3 -   Configure Windows Firewall
+Jeg lagte inbound firewall rule denne stegne 
+
+søkte Windows Defender Firewall with Advanced Security 
+Inbound Rules  - New Rules - port - TCP - specific local ports - 1433 - Allow connection - Domain and Private 
+
+gi navn til RULE : SQL Serevr TCP 1433
+
+<img width="1042" height="753" alt="image" src="https://github.com/user-attachments/assets/1c046449-2ad0-4ff3-82c7-ad48dd4e3e4f" />
+
+
+Steg 4 - Test DNS (navneoppslag)
+
+på CLIENT01 kjørte kommand nslookup SERVER01
+
+og jeg fikk IP adress
+
+STEG -5 
+
+
+
+
+
+
+
+
+
+
+
 
 
 
