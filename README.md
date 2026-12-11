@@ -477,3 +477,5 @@ Konklusjon
 
 Databasen FjordTekDB er implementert og testet lokalt i SQL Server. Den grunnleggende funksjonaliteten er kontrollert ved hjelp av SQL-spørringer.
 
+
+
