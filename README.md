@@ -590,16 +590,187 @@ på CLIENT01 kjørte kommand nslookup SERVER01
 og jeg fikk IP adress
 
 STEG -5 
+Test TCP Port 1433
+
+på CLIENT01 Jeg kjørte  
+Test-NetConnection SERVER -Port 1433 
+
+og jeg fikk false det betyr CLIENT01 ikke får opprettet TCP- forbindelse til SQL server 
+feilsøker 
+
+SQL Server lytter på Port 1433 
+
+på serveren jeg kjørte denne kommanden 
+
+netstat -ano | findstr :1433
+
+jeg fikk svar TCP  1433 LISTNING 
+
+etterpå jeg sjekket firewall blocking CLIENT01 ,kjørte denne kommand på SERVER01 
+
+Get-NetFirewallRule -DisplayName "SQL Server TCP 1433" |
+Select-Object DisplayName, Enabled, Profile, Direction, Action
+
+jeg fikk svar firewall Rule er riktig 
+
+<img width="909" height="502" alt="image" src="https://github.com/user-attachments/assets/27b3cce2-1411-4d9c-8bc0-c2ad3496165f" />
+
+Derretter jeg Temporarily test the  firewall 
+
+Get-NetFirewallProfile | Select-Object Name, Enabled
+
+fikk svar True 
+
+derretter jeg sjekket firewall rule details 
+Get-NetFirewallRule -DisplayName "SQL Server TCP 1433" | Get-NetFirewallPortFilter
+
+jeg fikk riktig Protocol og  LocalPort 
+
+<img width="1002" height="616" alt="image" src="https://github.com/user-attachments/assets/65816fe1-0c39-4988-b490-5ba6d0b3cdd3" />
+
+På CLIENT01 jeg sjekket connection med IP address 
+
+Test-NetConnection 192.168.1.10 -Port 1433
+
+fikk svar True , Det fungerer 
+
+<img width="340" height="153" alt="image" src="https://github.com/user-attachments/assets/6e7fa366-f6bf-46fd-a353-bb233aac4472" />
 
 
+STEG 6  - Connect CLIENT01  to SQL Server med SSMS 
+
+På CLIENT01  - SQL Server Management Studio - Connect to server
+
+derretter jeg skrive 
+Server name : WIN-52F85AT5AKP,1433
+Authentication: Windows Authentication 
+
+det koblet sammen .
+
+Sjekkpunkt  F : 
+
+ Windows Authentication
+jeg installerte windows Authentication OG utvidte Web server (IIS) , utvid Security 
+
+installasjon er ferdig 
+
+ i IIS Manager  Utvid Sites og på nettsiden klikket på Default Web site 
+
+ Authentication - Windows Authentication  - Enable - Anonymous Authentication - Disable 
+
+ <img width="716" height="300" alt="image" src="https://github.com/user-attachments/assets/ddcaa0d1-a5b6-412e-8b57-9dd9d02574d4" />
+
+Opprett AD- gruppe 
+
+jeg Oppretet OU- gruppe med Active Directory Users og gi navn GG-IIS- Access .
+
+derreter legget en brukker til gruppen 
+ 
+<img width="600" height="454" alt="image" src="https://github.com/user-attachments/assets/dacc1ec1-e153-4c25-a8bb-b09e5d295b02" />
+
+Begrens tilgang til AD-gruppen 
+
+I IIS Manager  - Authorizatipon Rules-  Allow ALL users - Add Allow Rule  - Specified roles or user groups - Kubendata/GG-IIS-Access - ADD Deny Rules - all users -ok 
+nå får bare medlemmer av gruppen tilgang .
+
+<img width="788" height="271" alt="image" src="https://github.com/user-attachments/assets/8187b331-2875-4913-b0eb-85f8293faa21" />
+
+Derreter jeg kontroller nettsiden 
+http://localhost 
+
+Testet med bruke ruten tilgang :
+Testet med en Bruker som her tilgang i GG-IIS-Access - sofia  , og får tilgang .
+
+Derreter testet med en bruker Adam som her ikke tilgang med GG-IIS-Access   ,og access denied . .
+
+Windows Authentication og AD-gruppe i IIS- 
+Jeg har aktivert Windows Authentication i IIS og deaktivert Anonymous Authentication. 
+Jeg opprettet AD-gruppen GG-IIS-Access og la til en bruker i gruppen.
+I IIS konfigurerte jeg Authorization Rules slik at bare medlemmer av gruppen får tilgang til nettsiden.
+Jeg testet med to brukere:
+Bruker i gruppen fikk tilgang.
+Bruker utenfor gruppen ble avvist.
+
+Sjekkpunkt G :  Ukjent feilcase 
+
+Nettsiden på SERVER01 fungerer ikke som forventet fra CLIENT01. Jeg må undersøke om feilen skyldes DNS ,nettverk, IIS eller brannmur 
+
+Hypotese : IIS -tjenesten kjører ikke ,eller nettsiden er ikke tilgjengelig .
+
+Testet på CLIENT01 - jeg kjørte 
+nslookup SERVER01 
+jeg får riktig IP addresee , derretter jeg ping til SREVER01 - jeg får reply betyr kontakt fungerer .
+
+Test IIS fra CLIENT01 -
+ curl http://SERVER01 
+
+ failed conneciton 
+
+ Derretter test Port 80-
+ 
+ Test-NetConnection SREVER01 -Port 80  
+ 
+ forbindelse på Port 80 fungerer ikke 
+
+ Kontroller IIS på SERVER01 -
+ jeg Søkte http://localhost
+
+ det åpner ikke nettsiden.
+
+ Sjekkpunkt H : Restart , endringstest og avslutning
+
+ Jeg Restart SERVER01 og logg inn på nytt .
+ kontroller DNS  med kommand -
+ Get-Service DNS 
+
+status : Running 
+
+Etterpå kontroller Domenekontrolleren med  :
+
+Get-Service NTDS 
+ svar : Running 
+
+ Test DNS :
+ nslookup kubendata.local
+får riktig svar 
+
+kontroller filserver :
+Get-smbShare 
+
+ Test Path:
+ Test-Path c:\Felles\Support
+
+ result- True 
+
+kontroller IIS : 
+Get-Service W3SVC
+
+Resultat : Running 
+
+<img width="2215" height="1789" alt="image" src="https://github.com/user-attachments/assets/38bbef77-0e86-4512-9839-06749b1c37e0" />
+
+Kontroller SQL - Server 
+Get-Service *SQL*
+
+kontroller port 1433
+
+netstat -ano | findstr :1433
+
+kontroller GPO :
+gpupdate / force 
+
+gpupdate/ r 
+
+og her er resultatet - jeg får  riktig svar .
+
+<img width="2215" height="1789" alt="image" src="https://github.com/user-attachments/assets/a65adf3a-b623-4a07-9bd2-6a5e39c27c4a" />
+
+ 
+
+ 
 
 
-
-
-
-
-
-
+ 
 
 
 
