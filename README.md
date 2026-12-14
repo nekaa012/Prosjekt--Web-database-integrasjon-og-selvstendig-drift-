@@ -49,8 +49,11 @@ Tabellen SakAnsatt er en koblingstabell som gjør det mulig for flere ansatte å
 Hver hovedtabell har en primærnøkkel som identifiserer hver registrering unikt.
 
 kunde_id er primærnøkkel i Kunde.
+
 ansatt_id er primærnøkkel i Ansatt.
+
 sak_id er primærnøkkel i Supportsak.
+
 sak_id og ansatt_id utgjør en sammensatt primærnøkkel i SakAnsatt.
 
 Fremmednøkler brukes for å koble tabellene sammen og sikre referanseintegritet.
@@ -224,10 +227,15 @@ Men det står som feil , jeg kan ikke se FjordTek-nettsiden på CLIENT01 .
 Jeg opprettet en DNS A record for www.kubendata.local som peker til serever01 sin IP-adresse. DNS-oppslaget gjør det mulig å nå nettstedet med et navn i stedet for å skrive IP-adressen.
 I Server Manager – velg  DNS – kubendata.local – velg New Host (A or AAAA)
 Og skrevet 
+
 Navn   - www
+
 IP addrese -  192.168.1.10 
+
 Add Host 
+
  Etterpå   med client 01 –  nslookup www.kubendata.local
+ 
 Og jeg fikk resulatet IP adresse .
 
 <img width="779" height="510" alt="image" src="https://github.com/user-attachments/assets/05725727-387d-4489-b1ab-808131a16f32" />
@@ -235,6 +243,7 @@ Og jeg fikk resulatet IP adresse .
 Og åpne deretter nettleseren –
 http://www.kubendata.local 
  og jeg gikk på nettsiden .
+ 
 Jeg undersøkte sammenhengen mellom nettleser, DNS-navn, IP-adresse, port og IIS.
 
 Når en bruker åpner nettstedet, oversetter DNS domenenavnet til en IP-adresse. Nettleseren oppretter deretter en forbindelse til serveren på riktig port. IIS mottar HTTP- eller HTTPS-forespørselen og leverer nettsiden tilbake til nettleseren.
@@ -243,39 +252,63 @@ Når en bruker åpner nettstedet, oversetter DNS domenenavnet til en IP-adresse.
 
 •	Aktiver Windows Authentication –
 På SERVER01 – gå til server roles – utvid Web Server(IIS)
+
 Utvid Security – Windows Authentication 
 Og fullfør installasjonen.
+
 Deretter i IIS Manager åpnet Authentication –
  Windows Authentication, 
+ 
 Deaktiver Anonymous Authentication.
-Windows Authentication er aktivert for å bruke domenebrukernes identitet ved tilgang til nettstedet . Anonymous Authentication er deaktivert for å kreve autentisering.
+
+Windows Authentication er aktivert for å bruke domenebrukernes identitet ved tilgang til nettstedet . 
+
+Anonymous Authentication er deaktivert for å kreve autentisering.
 
 •	Begrens tilgang med AD-gruppe –
+
 I IIS Manager – Authorization Rules 
+
 Fjern eventuell generell Allow-regel for alle brukere – Add Allow Rules 
+
 Velget roles og skrevet 
+
 Kubendata \ GG-Support 
+
 Tilgangen til nettstedet er begrenset til AD-gruppen GG-Support .
+
 Dette følger prinsippet om minste privilegium ,der brukere kun får tilgang til ressurser de trenger .
+
 Jeg undersøkte Windows Authentication, Anonymous Authentication og tilgangsbegrensning gjennom Active Directory-gruppen GG-Support. 
+
 •	Undersøk- IIS-loggene
 Jeg undersøkte IIS-loggene for å kontrollere forespørsler fra klientmaskinen .loggene gir informasjon om tidspunkt, IP-adresse ,forespørsler og statuskoder . 
+
 Jeg åpnet filutforsker  og søkte c:\intepub\logs\ LogFlies
+
 Åpnet mappen w3svc1, den nyeste loggfilen åpnet med Notisblokk.
+
 Her kan jeg se dato og tidspunkt, klientens IP-adresse.
 HTTP- methode, URL, HTTP-statuskode.
 
 Sett opp HTTPS/TLS –
 HTTPS beskytter kommunikasjonen mellom nettleseren og webserveren ved hjelp av TLS. 
+
 På IIS Manager åpnet Server certificates , velget create self-signed certificate.
+
 Skrivet : 
 www.kubendata.local
 
  Velget personal.
+ 
 Deretter gikk til Sites – Default Web Site – Edit bindings- Add - 
+
  Type:https 
+ 
 IP address: All unassigned 
+
 Port:443
+
 SSL certificate: velg sertifikatet du opprettet .
 
 Kontroller også at windows Firewall tillater HTTPS-trafikk på port 443.
@@ -701,6 +734,9 @@ Testet på CLIENT01 - jeg kjørte
 nslookup SERVER01 
 jeg får riktig IP addresee , derretter jeg ping til SREVER01 - jeg får reply betyr kontakt fungerer .
 
+<img width="440" height="366" alt="image" src="https://github.com/user-attachments/assets/cd242784-f485-4dcc-996f-3694bc5fa6bc" />
+
+
 Test IIS fra CLIENT01 -
  curl http://SERVER01 
 
@@ -763,7 +799,7 @@ gpupdate/ r
 
 og her er resultatet - jeg får  riktig svar .
 
-<img width="2215" height="1789" alt="image" src="https://github.com/user-attachments/assets/a65adf3a-b623-4a07-9bd2-6a5e39c27c4a" />
+<img width="2043" height="1870" alt="image" src="https://github.com/user-attachments/assets/89015e12-faeb-4114-b766-ca8552db2631" />
 
  
 
